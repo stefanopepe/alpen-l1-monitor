@@ -78,11 +78,10 @@
       "name": "alpen",
       "role": "primary",
       "tier": "internal",
-      "base_url": "https://esplora.himalayan-java-8qh3wg.alpen.org",
+      "base_url": "https://esplora.mainnet.alpen.org",
       "auth": {
-        "scheme": "query",
-        "secret_env": "ALPEN_ESPLORA_TOKEN",
-        "parameter_name": "token"
+        "scheme": "basic",
+        "secret_env": "ALPEN_ESPLORA_BASIC_AUTH"
       },
       "timeout_ms": 10000,
       "retries": 0,
