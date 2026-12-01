@@ -9,6 +9,12 @@ export function providerRequest(config: ProviderConfig, path: string): { url: st
     const secret = process.env[auth.secret_env];
     if (!secret || /[\r\n]/.test(secret)) throw new Error('E_PROVIDER_SECRET_MISSING');
     if (auth.scheme === 'query') url.searchParams.set(auth.parameter_name, secret);
+    else if (auth.scheme === 'basic') {
+      const separator = secret.indexOf(':');
+      if (separator <= 0 || separator === secret.length - 1 || /[\x00-\x1f\x7f]/.test(secret))
+        throw new Error('E_PROVIDER_SECRET_MISSING');
+      headers.authorization = `Basic ${Buffer.from(secret, 'utf8').toString('base64')}`;
+    }
     else headers[auth.scheme === 'bearer' ? 'authorization' : auth.header_name] = auth.scheme === 'bearer' ? `Bearer ${secret}` : secret;
   }
   return { url: url.toString(), headers };
