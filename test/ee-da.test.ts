@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { Script } from '@scure/btc-signer';
 import { txSchema, type ChainTx } from '../src/chain/schemas.js';
-import { latestEeDa } from '../src/extract/eeDa.js';
+import { EE_DA_SOURCE_REF, latestEeDa } from '../src/extract/eeDa.js';
 import { compactHistory, emptyHistory } from '../src/extract/history.js';
 import { eeDaReportLines } from '../src/read/eeDa.js';
 import { snapshotSchema } from '../src/read/model.js';
@@ -29,6 +29,22 @@ it('decodes the captured EE DA sequence and terminal EVM block, independently of
     chunkCount: 1, payloadBytes: 60, commitTxid: commit.txid, revealTxids: [reveal.txid], blockHeight: 966607 },
     pendingPublications: 0, undecodedPublications: 0, coverageComplete: true });
   expect(eeDaReportLines(ctx, tip).join('\n')).toContain('Most recent observed EE DA update fully posted to L1: #285');
+});
+it('decodes a version 1 blob with the added DA rate field', () => {
+  const { commit, reveal, scripts, tip } = fixture();
+  const raw = payload(reveal), daRate = Buffer.alloc(8);
+  daRate.writeBigUInt64BE(2_500_000_000n);
+  commit.vout[0]!.scriptpubkey = '6a08414c504e00000001';
+  setPayload(reveal, Buffer.concat([raw.subarray(0, 48), daRate, raw.subarray(48)]));
+  const transactions = { [commit.txid]: commit, [reveal.txid]: reveal };
+  const result = latestEeDa(transactions, scripts, tip, true);
+  expect(result).toMatchObject({ sourceRef: EE_DA_SOURCE_REF, undecodedPublications: 0,
+    latest: { updateSeqNo: '285', lastEvmBlock: '411840', version: 1, payloadBytes: raw.length + 8 } });
+  const saved = compactHistory({ ...emptyHistory(), transactions });
+  expect(latestEeDa(saved.transactions, scripts, tip, true)).toEqual(result);
+  expect(snapshotSchema.shape.eeDaContext.unwrap().safeParse(result).success).toBe(true);
+  setPayload(reveal, Buffer.concat([raw.subarray(0, 48), daRate]));
+  expect(latestEeDa(transactions, scripts, tip, true)).toMatchObject({ latest: null, undecodedPublications: 1 });
 });
 it('waits for every chunk, orders chunks by commit output and timestamps completion at the last reveal block', () => {
   const { commit, reveal, scripts, tip } = fixture();
@@ -59,7 +75,7 @@ it('preserves sequence zero and u64 precision', () => {
 });
 it.each(['version', 'missing_witness', 'truncated', 'non_contiguous'])('reports %s as undecodable rather than advancing', kind => {
   const { commit, reveal, scripts, tip } = fixture();
-  if (kind === 'version') commit.vout[0]!.scriptpubkey = '6a08414c504e00000001';
+  if (kind === 'version') commit.vout[0]!.scriptpubkey = '6a08414c504e00000002';
   if (kind === 'missing_witness') delete reveal.vin[0]!.witness;
   if (kind === 'truncated') setPayload(reveal, payload(reveal).subarray(0, 47));
   if (kind === 'non_contiguous') { [commit.vout[1], commit.vout[2]] = [commit.vout[2]!, commit.vout[1]!]; reveal.vin[0]!.vout = 2; }
