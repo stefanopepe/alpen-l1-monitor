@@ -15,7 +15,7 @@ export const snapshotSchema = z.object({
       estimatedPayloadBytes: i.nullable(), estimatedRemainingVsize: i.nullable(), estimatedTotalVsize: i.nullable(),
       expectedBlockHeight: i.nullable(), expectedAt: i.nullable(), sampleSize: i })).optional(),
     latest: z.object({ updateSeqNo: z.string().regex(/^(0|[1-9][0-9]*)$/), lastEvmBlock: z.string().regex(/^(0|[1-9][0-9]*)$/),
-      evmTimestamp: z.string().regex(/^(0|[1-9][0-9]*)$/), version: z.literal(0), commitTxid: z.string().regex(/^[0-9a-f]{64}$/),
+      evmTimestamp: z.string().regex(/^(0|[1-9][0-9]*)$/), version: z.union([z.literal(0), z.literal(1)]), commitTxid: z.string().regex(/^[0-9a-f]{64}$/),
       revealTxids: z.array(z.string().regex(/^[0-9a-f]{64}$/)).min(1), chunkCount: i.positive(), payloadBytes: i.positive(),
       blockHeight: i, blockHash: z.string().regex(/^[0-9a-f]{64}$/), blockTime: i }).nullable() }).optional(),
   epochContext: z.object({ sourceRef: z.string().regex(/^[0-9a-f]{40}$/), coverageComplete: z.boolean(), undecodedCheckpoints: i,

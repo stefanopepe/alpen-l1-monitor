@@ -37,7 +37,7 @@ export interface EpochContext {
   sourceRef: string; latest: PostedEpoch | null; coverageComplete: boolean; undecodedCheckpoints: number;
 }
 export interface PostedEeDa {
-  updateSeqNo: string; lastEvmBlock: string; evmTimestamp: string; version: 0;
+  updateSeqNo: string; lastEvmBlock: string; evmTimestamp: string; version: 0 | 1;
   commitTxid: string; revealTxids: string[]; chunkCount: number; payloadBytes: number;
   blockHeight: number; blockHash: string; blockTime: number;
 }

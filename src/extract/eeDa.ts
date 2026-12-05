@@ -3,7 +3,8 @@ import type { EeDaContext, PendingEeDa, PostedEeDa, Tip } from '../types.js';
 import { median } from '../model/naive.js';
 import { commitOutputs, revealShaped, validFee } from './classify.js';
 import { firstEnvelopeEvidence, hexBytes, push } from './envelope.js';
-import { EPOCH_SOURCE_REF } from './epoch.js';
+// Alpen EE's versioned DA blob layout; see crates/da/types/src/blob.rs.
+export const EE_DA_SOURCE_REF = '468e10efa643ae8fa3a1702bb160f86d16d62ea8';
 
 function markerVersion(tx: ChainTx): number | null {
   try {
@@ -31,8 +32,8 @@ export function latestEeDa(transactions: Record<string, ChainTx>, scripts: Reado
     if (version === null || !confirmed(commit)) continue;
     const funding = commitOutputs(commit, scripts);
     if (!funding || !validFee(commit)) continue;
-    // v0's reveal outputs are the consecutive P2TR run immediately after output zero.
-    if (version !== 0 || funding.some((vout, index) => vout !== index + 1)) { undecodedPublications++; continue; }
+    // Both supported versions place reveal outputs consecutively after the marker.
+    if ((version !== 0 && version !== 1) || funding.some((vout, index) => vout !== index + 1)) { undecodedPublications++; continue; }
     const reveals: ChainTx[] = [];
     let pending = false, malformed = false;
     for (const vout of funding) {
@@ -57,17 +58,18 @@ export function latestEeDa(transactions: Record<string, ChainTx>, scripts: Reado
     }
     if (chunks.some(chunk => !chunk?.payloadBytes)) { undecodedPublications++; continue; }
     const payloadBytes = chunks.reduce((sum, chunk) => sum + chunk!.payloadBytes, 0);
-    const payload = Buffer.concat(chunks.map(chunk => Buffer.from(chunk!.prefixHex, 'hex'))).subarray(0, 48);
-    // Six big-endian u64s: sequence, last EVM block, timestamp, base fee, gas used, gas limit.
+    const headerBytes = version === 0 ? 48 : 56;
+    const payload = Buffer.concat(chunks.map(chunk => Buffer.from(chunk!.prefixHex, 'hex'))).subarray(0, headerBytes);
+    // V0 has six big-endian u64s; V1 appends the DA rate as a seventh.
     // Following bytes encode BatchStateDiff; this monitor reports header metadata only.
-    if (!Number.isSafeInteger(payloadBytes) || payloadBytes <= 48) { undecodedPublications++; continue; }
+    if (!Number.isSafeInteger(payloadBytes) || payloadBytes <= headerBytes || payload.length !== headerBytes) { undecodedPublications++; continue; }
     const completion = [commit, ...reveals].reduce((last, tx) => tx.status.block_height! > last.status.block_height! ? tx : last);
     samples.push({ height: completion.status.block_height!, payload: payloadBytes, chunks: funding.length,
       revealVsize: reveals.reduce((sum, tx) => sum + Math.ceil(tx.weight / 4), 0),
       blocks: completion.status.block_height! - commit.status.block_height!,
       seconds: Math.max(0, completion.status.block_time! - commit.status.block_time!) });
     const posted: PostedEeDa = { updateSeqNo: payload.readBigUInt64BE(0).toString(), lastEvmBlock: payload.readBigUInt64BE(8).toString(),
-      evmTimestamp: payload.readBigUInt64BE(16).toString(), version: 0, commitTxid: commit.txid, revealTxids: reveals.map(tx => tx.txid),
+      evmTimestamp: payload.readBigUInt64BE(16).toString(), version, commitTxid: commit.txid, revealTxids: reveals.map(tx => tx.txid),
       chunkCount: funding.length, payloadBytes, blockHeight: completion.status.block_height!,
       blockHash: completion.status.block_hash!, blockTime: completion.status.block_time! };
     if (!latest || BigInt(posted.updateSeqNo) > BigInt(latest.updateSeqNo) || (posted.updateSeqNo === latest.updateSeqNo &&
@@ -90,6 +92,6 @@ export function latestEeDa(transactions: Record<string, ChainTx>, scripts: Reado
       p.expectedAt = p.blockTime + Math.ceil(median(previous.map(s => s.seconds))!);
     }
   }
-  return { sourceRef: EPOCH_SOURCE_REF, latest, coverageComplete, pendingPublications, undecodedPublications,
+  return { sourceRef: EE_DA_SOURCE_REF, latest, coverageComplete, pendingPublications, undecodedPublications,
     pending: pendingDetails.sort((a, b) => a.blockHeight - b.blockHeight || a.commitTxid.localeCompare(b.commitTxid)) };
 }
