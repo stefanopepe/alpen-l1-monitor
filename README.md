@@ -18,7 +18,7 @@ pnpm migrate --init-network mainnet
 pnpm dev
 ```
 
-Fill a random, at least 32-character `CRON_SECRET` in `.env`; generate it privately with `openssl rand -hex 32`. Add `ALPEN_ESPLORA_BASIC_AUTH` as `username:password` for the private provider. Open `http://localhost:3000`: the latest stored status loads automatically, without a token. **Operator controls** contains the refresh-token field for manual collection. The page clears that token after use and does not persist it. Database and Esplora credentials stay server-side. `METRICS_BEARER_TOKENS` is no longer used.
+Fill a random, at least 32-character `CRON_SECRET` in `.env`; generate it privately with `openssl rand -hex 32`. Add `ALPEN_ESPLORA_TOKEN` as the password for the private provider's `alpen` Basic-auth username. Open `http://localhost:3000`: the latest stored status loads automatically, without a token. **Operator controls** contains the refresh-token field for manual collection. The page clears that token after use and does not persist it. Database and Esplora credentials stay server-side. `METRICS_BEARER_TOKENS` is no longer used.
 
 Docker's trust authentication is strictly for this disposable, loopback-bound development setup. Production requires separate authenticated TLS database connections and least-privilege roles.
 
@@ -47,7 +47,7 @@ Collection authentication uses `Authorization: Bearer <CRON_SECRET>` and rejects
 - The first run may hit its history budget. It still stores inventory and traversal progress. Later collections resume paging and reveal linking until the 30-day window is covered. Live collection and offline replay share scan orchestration and the pure snapshot computation.
 - Once the collector holds its lease, it attempts free mempool recommendation and projected-block requests concurrently, each with a five-second timeout. Failures are independent and informational. Quotes, optional pressure snapshots and compact issued forecasts live in the existing 90-day run records; old snapshots remain readable.
 
-Mainnet selects the private Alpen Esplora using HTTP Basic authentication, with Blockstream and mempool as public failovers. Put `username:password` in `ALPEN_ESPLORA_BASIC_AUTH` in the local `.env` for local collection and in a Vercel Production Secret for cloud collection; see the [deployment runbook](docs/deployment.md). A public-primary configuration is allowed only for Stage 0 and is explicitly labelled in text, JSON and metrics. Alchemy is optional **RPC-only** (`src/chain/rpc.ts`); it is never a wallet data source and is not needed for this release.
+Mainnet selects the private Alpen Esplora using HTTP Basic authentication, with Blockstream and mempool as public failovers. Put the password/token in `ALPEN_ESPLORA_TOKEN` in the local `.env` for local collection and in a Vercel Production Secret for cloud collection; see the [deployment runbook](docs/deployment.md). A public-primary configuration is allowed only for Stage 0 and is explicitly labelled in text, JSON and metrics. Alchemy is optional **RPC-only** (`src/chain/rpc.ts`); it is never a wallet data source and is not needed for this release.
 
 The report includes the [most recent OL epoch and EE DA update posted to L1](docs/l1-epoch.md), decoded using Alpen v0.3.2. The header shows the latest posted Strata epoch; EE and OL show their covered blocks, publication fees, fee trends and next estimated transaction confirmation. Transaction IDs live in the dashboard's collapsed details. The JSON API retains the independent EE update sequence and chunk count.
 

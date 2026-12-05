@@ -4,7 +4,7 @@ The time machine evaluates the current runway algorithm without changing its for
 
 ## Commands
 
-Use the repository's Node 24/pnpm environment. Fetch and refresh need `ALPEN_ESPLORA_BASIC_AUTH`; export needs `DATABASE_URL_METRICS`. Run and report need neither network access nor credentials. The pnpm launcher optionally loads `.env`, but an absent file is fine for offline commands.
+Use the repository's Node 24/pnpm environment. Fetch and refresh need `ALPEN_ESPLORA_TOKEN`; export needs `DATABASE_URL_METRICS`. Run and report need neither network access nor credentials. The pnpm launcher optionally loads `.env`, but an absent file is fine for offline commands.
 
 ```sh
 # Mainnet EE/OL, finalized tip, all address history through configured ceilings.

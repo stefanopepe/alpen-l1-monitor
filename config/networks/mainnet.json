@@ -81,7 +81,8 @@
       "base_url": "https://esplora.mainnet.alpen.org",
       "auth": {
         "scheme": "basic",
-        "secret_env": "ALPEN_ESPLORA_BASIC_AUTH"
+        "username": "alpen",
+        "secret_env": "ALPEN_ESPLORA_TOKEN"
       },
       "timeout_ms": 10000,
       "retries": 0,
