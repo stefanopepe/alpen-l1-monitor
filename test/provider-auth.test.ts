@@ -73,6 +73,29 @@ it('sends Basic credentials only in the authorization header', async () => {
   expect(providerSchema.safeParse({ ...p, base_url: 'https://monitor:password@private.example/api' }).success).toBe(false);
 });
 
+it('uses an existing token as the Basic password when a username is configured', async () => {
+  vi.stubEnv('TEST_ESPLORA_TOKEN', 'token:with:colons');
+  const p = provider({ scheme: 'basic', username: 'alpen', secret_env: 'TEST_ESPLORA_TOKEN' });
+  expect(providerSchema.safeParse(p).success).toBe(true);
+  const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+    expect(new URL(String(input)).search).toBe('');
+    expect(new Headers(init?.headers).get('authorization'))
+      .toBe(`Basic ${Buffer.from('alpen:token:with:colons').toString('base64')}`);
+    return new Response(hash(200));
+  });
+  await expect(client(p, fetcher).tipHash()).resolves.toBe(hash(200));
+  expect(JSON.stringify(p)).not.toContain('token:with:colons');
+  expect(providerSchema.safeParse({ ...p, auth: { ...p.auth, username: 'bad:user' } }).success).toBe(false);
+});
+
+it.each(['', 'bad\npassword'])('refuses an invalid Basic password before making a request', async secret => {
+  vi.stubEnv('TEST_ESPLORA_TOKEN', secret);
+  const fetcher = vi.fn<typeof fetch>();
+  const p = provider({ scheme: 'basic', username: 'alpen', secret_env: 'TEST_ESPLORA_TOKEN' });
+  await expect(client(p, fetcher).tipHash()).rejects.toThrow('E_PROVIDER_SECRET_MISSING');
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
 it.each(['', 'token-only', ':password', 'user:', 'user:password\n'])
   ('refuses malformed Basic credentials before making a request', async credentials => {
     vi.stubEnv('TEST_ESPLORA_BASIC_AUTH', credentials);

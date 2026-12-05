@@ -6,7 +6,8 @@ const apiBaseUrl = z.url().refine(v => { const u = new URL(v); return u.protocol
 const auth = z.discriminatedUnion('scheme', [
   z.object({ scheme: z.literal('none') }).strict(),
   z.object({ scheme: z.literal('bearer'), secret_env: z.string().regex(/^[A-Z][A-Z0-9_]*$/) }).strict(),
-  z.object({ scheme: z.literal('basic'), secret_env: z.string().regex(/^[A-Z][A-Z0-9_]*$/) }).strict(),
+  z.object({ scheme: z.literal('basic'), secret_env: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+    username: z.string().min(1).regex(/^[^:\x00-\x1f\x7f]+$/).optional() }).strict(),
   z.object({ scheme: z.literal('header'), secret_env: z.string().regex(/^[A-Z][A-Z0-9_]*$/), header_name: z.string().regex(/^[A-Za-z0-9-]+$/) }).strict(),
   z.object({ scheme: z.literal('query'), secret_env: z.string().regex(/^[A-Z][A-Z0-9_]*$/), parameter_name: z.string().regex(/^[A-Za-z0-9_-]+$/) }).strict(),
 ]);
